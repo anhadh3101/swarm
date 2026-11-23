@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Start coder or reviewer Claude Code containers (interactive).
-# Usage: ./scripts/run-claude-containers.sh coder
-#        ./scripts/run-claude-containers.sh reviewer
+# Usage: ./scripts/deploy-container.sh coder
+#        ./scripts/deploy-container.sh reviewer
 # Run each role in its own terminal. Requires repo-root .env and swarm images
 # built from repo root, e.g. docker build -f templates/coder/Dockerfile -t swarm-coder .
 # Each image ships role instructions in ~/.claude/CLAUDE.md (loaded automatically).
@@ -22,6 +22,7 @@ docker_run_claude() {
   local container_id="${role}-${suffix}"
 
   docker run --rm -it \
+    --name "${container_id}" \
     --network swarm \
     --env-file .env \
     -v "${CLAUDE_VOL}:/home/agent/.claude" \

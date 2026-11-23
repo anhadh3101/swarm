@@ -25,7 +25,7 @@ Tracked in Linear: [ANH-8 — Reviewer agent: Claude Code /review workflow](http
 
 - [x] Define checkout, review, confirm, and handoff in `templates/reviewer/skills/workflow/SKILL.md` and `templates/reviewer/prompt.md` (`/review`, not `/code-review`; no `complete_event`; approved → coder opens PR).
 - [ ] Document container run: `templates/reviewer/Dockerfile`, image tag, `--env-file .env` (`ANTHROPIC_API_KEY`, `GH_TOKEN`), and rebuild after template changes so the image is not stale.
-- [ ] Document how `run-claude-containers.sh` mounts `claude-swarm` over `~/.claude` (template skills live in the image unless the volume is omitted or skills are re-seeded).
+- [ ] Document how `deploy-container.sh` mounts `claude-swarm` over `~/.claude` (template skills live in the image unless the volume is omitted or skills are re-seeded).
 - [ ] Smoke-test: `docker build -t swarm-reviewer templates/reviewer`, clone a branch in `/workspace`, run `claude -p "/review high …"` per the workflow skill against a real repo.
 - [ ] Wire `find-event` / queue polling to the new workflow when peer handoffs are ready (`targetBranch`, `sender`).
 
@@ -58,7 +58,7 @@ Store these on delegated tasks and other swarm writes (for example `from` on `ev
 
 ### Implementation checklist
 
-- [x] Provision stable `agentID` + `agentRole` per container when starting workers (`scripts/run-claude-containers.sh`): pass via env; document recreate semantics. *(Done: `SWARM_CONTAINER_ID` injected per run in `run-claude-containers.sh`; new ID each start with `--rm`.)*
+- [x] Provision stable `agentID` + `agentRole` per container when starting workers (`scripts/deploy-container.sh`): pass via env; document recreate semantics. *(Done: `SWARM_CONTAINER_ID` injected per run in `deploy-container.sh`; new ID each start with `--rm`.)*
 - [ ] Provision tokens when starting containers: generate or assign token tied to that `agentID`; configure Claude MCP HTTP client headers if supported.
 - [ ] Add auth middleware or per-request lookup in `swarm-redis` for `streamable-http` transport; reject writes without a valid token (or fall back to `unknown` only in dev behind an explicit flag).
 - [ ] Extend delegation `task_fields` / `write_*_task` to persist server-derived `agentID`, `agentRole`, and optional `instanceID`; do not accept identity as tool arguments.

@@ -27,7 +27,7 @@ RUN useradd -m -s /bin/bash agent \
 COPY templates/reviewer/prompt.md /home/agent/.claude/CLAUDE.md
 COPY templates/reviewer/skills/ /home/agent/.claude/skills/
 COPY queue/server.js /opt/swarm/queue.js
-COPY scripts/swarm-agent-entrypoint.sh /opt/swarm/entrypoint.sh
+COPY scripts/entrypoint.sh /opt/swarm/entrypoint.sh
 COPY templates/swarm-redis-mcp.json /opt/swarm/swarm-redis-mcp.json
 RUN chown agent:agent /home/agent/.claude/CLAUDE.md \
     && chown -R agent:agent /home/agent/.claude/skills \
