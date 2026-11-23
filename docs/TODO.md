@@ -10,7 +10,7 @@ Keep the `swarm-redis` MCP server aligned with how coder and reviewer workers us
 
 - [ ] Audit tools in `mcp-servers/swarm-redis/app/server.py` against coder/reviewer skills (`find-event`, `workflow`) and `skills/swarm/SKILL.md`; add or adjust tools/fields where agents still guess or pass untrusted identity.
 - [ ] Document how workers reach the server (stdio vs `streamable-http`), ports, and `REDIS_URL` for local Docker.
-- [ ] Package/run instructions: image build, compose or `docker run`, and how Claude Code registers the MCP server in container.
+- [ ] Package/run instructions: image build, compose or `docker run` (worker images build from repo root; default CMD runs `scripts/swarm-agent-entrypoint.sh` which registers `swarm-redis` MCP via `SWARM_REDIS_MCP_URL`).
 - [ ] Reconcile with **Agent identity** below (auth middleware, server-derived `agentID` / `agentRole` on delegations).
 
 ## Reviewer + Claude Code `/review`

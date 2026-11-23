@@ -1,0 +1,4 @@
+{
+  "type": "http",
+  "url": "http://redis-mcp:9001/mcp"
+}
