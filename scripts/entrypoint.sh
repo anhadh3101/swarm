@@ -17,4 +17,9 @@ if ! claude mcp get swarm-redis &>/dev/null; then
 fi
 
 # Start the claude code process with dangerously skip permissions and give it a loop command to use the find event skill and work on it.
-exec claude --dangerously-skip-permissions -p "/loop ${SWARM_LOOP_INTERVAL} /${SWARM_LOOP_SKILL} Find an available swarm task or issue and work on it."
+while true; do
+  claude --dangerously-skip-permissions -p \
+    "/${SWARM_LOOP_SKILL} Find an available swarm task or issue and work on it." \
+    || true
+  sleep 60
+done

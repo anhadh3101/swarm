@@ -21,17 +21,17 @@ docker_run_claude() {
   suffix="$(uuidgen | tr '[:upper:]' '[:lower:]' | tr -d '-' | cut -c1-8)"
   local container_id="${role}-${suffix}"
 
-  docker run --rm -it \
+  docker run --rm -d \
     --name "${container_id}" \
     --network swarm \
     --env-file .env \
-    -v "${CLAUDE_VOL}:/home/agent/.claude" \
     -v "${REPO_ROOT}/queue/server.js:/opt/swarm/queue.js:ro" \
     -e CLAUDE_CONFIG_DIR=/home/agent/.claude \
     -e "SWARM_CONTAINER_ID=${container_id}" \
     -e "SWARM_LOOP_SKILL=${skill}" \
     "${image}" \
     /opt/swarm/entrypoint.sh
+  echo "Started ${container_id}"
 }
 
 case "${1:-}" in
