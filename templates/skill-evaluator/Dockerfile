@@ -28,4 +28,6 @@ RUN uv pip install --python /opt/venv/bin/python "skillevaluator[all]"
 
 USER agent
 
+RUN cd /home/agent && npx -y skills add NVIDIA/SkillEvaluator -a claude-code -g -y
+
 WORKDIR /home/agent/workspace
