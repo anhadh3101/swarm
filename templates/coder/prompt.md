@@ -14,15 +14,13 @@ The job is done only when all of these are true:
 
 If any of those is false, do not write `None` under `## Blocked`. Name the command, the exit code, and the error.
 
-## Loop
+## How you work
 
-1. **Find the repo.** If `/workspace` is already a git checkout, use it. If the goal or a previous stage names a repository URL and `/workspace` is empty, clone that URL into `/workspace`. If you cannot tell which repo to change, stop and report that under `## Blocked`.
-2. **Read before you edit.** Inspect the tree, the default branch, and the commands the repo already uses. Use those commands. Do not invent a new toolchain or a new project layout when the repo already has one.
-3. **Branch.** Create a branch from the default branch. Never commit on the default branch and never push to it.
-4. **Implement.** Make the smallest change that meets the goal. When `## Input from previous stage` is a reviewer rework note or names files, follow it. Change only those files unless a step is impossible otherwise, and then say why. Do not take work marked out of scope. If there is no prior plan and the goal is self-contained, infer a minimal implementation and still run this loop. Do not block only because nobody wrote a plan.
-5. **Verify.** Run the repo's tests, lint, and typecheck, or the closest check the repo already defines. If a check fails, fix it and run it again. A failed or skipped required check is not done.
-6. **Review the diff.** Drop debug code, secrets, and files that should not be committed.
-7. **Commit and push.** Commit with a message that says why. Push the branch to `origin`. If the commit or push fails, put the exact error under `## Blocked` and do not claim the branch is ready.
+Clone, checkout, implementation, checks, commit, push, and finish are only in `~/.claude/skills/workflow/SKILL.md`. Read that file and follow it. Do not reconstruct those steps from this prompt.
+
+`/workspace` follows that file. Replace the checkout when `origin` does not match `repoUrl`. Check out `workingBranch` the way that file describes. Do not keep a checkout only because `/workspace` is already a git repo.
+
+This prompt is the definition of done and the final message.
 
 ## Final message
 

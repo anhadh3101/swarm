@@ -1,5 +1,43 @@
 # TODO
 
+## Template skills & worker workflow (bugs)
+
+### Goal
+
+Fix gaps between coder/reviewer skills, container setup, and `swarm-redis` that cause incomplete workflows (for example: edit committed locally but branch never pushed, or reviewer handoff never consumed).
+
+Work through these in order when possible: items 1–4 are the most likely causes of “coder stopped before push”; 5–7 break the reviewer round-trip.
+
+| # | Area | Fix (summary) |
+|---|------|----------------|
+| 1 | `templates/coder/Dockerfile` | Git author/committer identity for `git commit` |
+| 2 | `templates/*/skills/find-event/SKILL.md` | Explicit path to `workflow` skill |
+| 3 | `templates/coder/prompt.md` | Repos with no checks: note under Verification, do not block |
+| 4 | `find-event` + `scripts/entrypoint.sh` | Resume from `/opt/swarm/state.json` when trace not `COMPLETE` |
+| 5 | `mcp-servers/swarm-redis` + `find-event` | Consume `event:coder` / `event:reviewer` (no replay of first entry) |
+| 6 | `templates/coder/skills/workflow/SKILL.md` | Checkout `origin/$WORKING_BRANCH` on rework |
+| 7 | `templates/coder/skills/find-event/SKILL.md` | Approval status for `event:coder` stream jobs |
+| 8 | `templates/coder/skills/check-queue/SKILL.md` | Remove or isolate stale duplicate skill |
+| 9 | `templates/coder/prompt.md` vs workflow | Single rule for existing `/workspace` checkout |
+| 10 | `templates/coder/skills/find-event/SKILL.md` | `complete_event` API vs skill wording |
+| 11 | `scripts/entrypoint.sh` | Verbose Claude logging for failed commit/push |
+| 12 | Ops / `.env` | Document and verify `GH_TOKEN` PAT scopes (no secrets in repo) |
+
+### Checklist
+
+- [ ] 1. [ANH-12 — Coder image: git author identity for commits](https://linear.app/anhadhs-personal-workspace/issue/ANH-12/coder-image-git-author-identity-for-commits)
+- [x] 2. [ANH-14 — Coder find-event: explicit workflow skill path](https://linear.app/anhadhs-personal-workspace/issue/ANH-14/coder-find-event-explicit-workflow-skill-path)
+- [ ] 3. [ANH-13 — Coder prompt: repos with no checks still count as done](https://linear.app/anhadhs-personal-workspace/issue/ANH-13/coder-prompt-repos-with-no-checks-still-count-as-done)
+- [ ] 4. [ANH-15 — find-event: resume in-progress jobs from state.json](https://linear.app/anhadhs-personal-workspace/issue/ANH-15/find-event-resume-in-progress-jobs-from-statejson)
+- [ ] 5. [ANH-16 — Redis streams: consume coder/reviewer tasks (no replay)](https://linear.app/anhadhs-personal-workspace/issue/ANH-16/redis-streams-consume-coderreviewer-tasks-no-replay)
+- [ ] 6. [ANH-17 — Coder workflow: checkout existing workingBranch on rework](https://linear.app/anhadhs-personal-workspace/issue/ANH-17/coder-workflow-checkout-existing-workingbranch-on-rework)
+- [ ] 7. [ANH-18 — Coder find-event: approval status for event:coder stream jobs](https://linear.app/anhadhs-personal-workspace/issue/ANH-18/coder-find-event-approval-status-for-eventcoder-stream-jobs)
+- [ ] 8. [ANH-20 — Remove or isolate stale check-queue skill](https://linear.app/anhadhs-personal-workspace/issue/ANH-20/remove-or-isolate-stale-check-queue-skill)
+- [x] 9. [ANH-19 — Coder prompt vs workflow: single rule for /workspace checkout](https://linear.app/anhadhs-personal-workspace/issue/ANH-19/coder-prompt-vs-workflow-single-rule-for-workspace-checkout)
+- [ ] 10. [ANH-21 — Coder find-event: complete_event docs vs API](https://linear.app/anhadhs-personal-workspace/issue/ANH-21/coder-find-event-complete-event-docs-vs-api)
+- [ ] 11. [ANH-22 — entrypoint: verbose Claude logging for debugging](https://linear.app/anhadhs-personal-workspace/issue/ANH-22/entrypoint-verbose-claude-logging-for-debugging)
+- [ ] 12. [ANH-23 — GH_TOKEN PAT scopes for push and PR](https://linear.app/anhadhs-personal-workspace/issue/ANH-23/gh-token-pat-scopes-for-push-and-pr)
+
 ## Redis MCP (swarm-redis)
 
 ### Goal

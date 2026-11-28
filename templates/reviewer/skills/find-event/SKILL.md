@@ -70,7 +70,7 @@ Write this file before any other work. Do not write it under `/workspace`. A lat
 
 The `prompt` is what you review. The `repoUrl` is the repo. The `workingBranch` is the branch under review.
 
-Follow the **workflow** skill. When `sender` is set, it posts the result to that coder's queue. When `sender` is not set, workflow calls `write_coder_task`.
+Before checkout, review, or any message to the coder, read `~/.claude/skills/workflow/SKILL.md` and follow that file. Do not reconstruct checkout, `/review`, confirmation, or the handoff from this skill, from the workflow skill description, or from `~/.claude/CLAUDE.md`. When `sender` is set, that file posts the result to that coder's queue. When `sender` is not set, it calls `write_coder_task`.
 
 Do not edit the repo.
 
@@ -84,4 +84,4 @@ Do not edit the repo.
 - state: /opt/swarm/state.json
 ```
 
-After that, add the final message from your role prompt.
+Write this reply only after that file's Checkout, Review, Confirm, Decide, and Send steps are done. After the event block, add the final message from your role prompt.

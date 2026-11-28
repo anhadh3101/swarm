@@ -78,7 +78,7 @@ Write this file before any other work. Do not write it under `/workspace`. A lat
 
 `sender` is set. Read the line under `## Approval status` in `prompt`.
 
-**Changes requested.** Follow the **workflow** skill to check out `workingBranch`, make the fixes, run the checks, commit, and push. Fix the **Critical** and **Major** findings in `prompt`. Skip that skill's **Finish** section. Then ask the reviewer to review again:
+**Changes requested.** Before any git command, read `~/.claude/skills/workflow/SKILL.md` and follow that file to check out `workingBranch`, make the fixes, run the checks, commit, and push. Do not reconstruct those steps from this skill, from the workflow skill description, or from `~/.claude/CLAUDE.md`. Fix the **Critical** and **Major** findings in `prompt`. Skip that skill's **Finish** section. Then ask the reviewer to review again:
 
 ```bash
 curl -sS -X POST "http://<sender>:8080/chat" \
@@ -101,7 +101,7 @@ If the approval line is neither `approved` nor `changes requested`, stop and nam
 
 ### Event or event:coder job
 
-`sender` is not set. The `prompt` is the goal. The `repoUrl` is the repo. The `workingBranch` is the branch you work on. Apply the **workflow** skill for clone through push, then use the final message format in your role prompt in `~/.claude/CLAUDE.md`.
+`sender` is not set. The `prompt` is the goal. The `repoUrl` is the repo. The `workingBranch` is the branch you work on. Before any git command, read `~/.claude/skills/workflow/SKILL.md` and follow that file from clone through **Finish**. Do not reconstruct those steps from this skill, from the workflow skill description, or from `~/.claude/CLAUDE.md`. Then use the final message format in your role prompt in `~/.claude/CLAUDE.md`.
 
 Include that final message in `write_reviewer_task` or record it in `## Summary` when you call `complete_event`.
 
@@ -116,4 +116,4 @@ Include that final message in `write_reviewer_task` or record it in `## Summary`
 - state: /opt/swarm/state.json
 ```
 
-Use `claimed: none` for a queue job or an `event:coder` job. Use `claimed: true` after `claim_event` succeeds. After that, add the final message from your role prompt.
+Use `claimed: none` for a queue job or an `event:coder` job. Use `claimed: true` after `claim_event` succeeds. Write this reply only after **Work** is done, including `~/.claude/skills/workflow/SKILL.md` when that section tells you to read it. After the event block, add the final message from your role prompt.

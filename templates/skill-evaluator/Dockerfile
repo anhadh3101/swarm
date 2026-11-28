@@ -1,0 +1,31 @@
+FROM node:22-bookworm-slim
+
+ARG CLAUDE_VERSION=2.1.325
+
+USER root
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        git curl ca-certificates ripgrep less gh \
+    && rm -rf /var/lib/apt/lists/* \
+    && npm install -g @anthropic-ai/claude-code@${CLAUDE_VERSION}
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+
+ENV UV_PYTHON_INSTALL_DIR=/usr/local/share/uv/python \
+    PATH="/opt/venv/bin:$PATH"
+
+RUN uv python install 3.14 \
+    && uv venv --python 3.14 /opt/venv \
+    && python --version
+
+RUN useradd -m -s /bin/bash agent \
+    && mkdir -p /home/agent/workspace \
+    && chown -R agent:agent /home/agent
+
+# SkillEvaluator CLI (all tiers) on PATH via /opt/venv for USER agent.
+RUN uv pip install --python /opt/venv/bin/python "skillevaluator[all]"
+
+USER agent
+
+WORKDIR /home/agent/workspace

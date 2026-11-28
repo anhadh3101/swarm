@@ -1,6 +1,4 @@
 EVENTS = "events"
-EVENT_CODER = "event:coder"
-EVENT_REVIEWER = "event:reviewer"
 
 STATUS_AVAILABLE = "AVAILABLE"
 STATUS_IN_PROGRESS = "IN_PROGRESS"
@@ -27,11 +25,3 @@ def event_fields(
         "workingBranch": working_branch,
     }
 
-
-def task_fields(trace_id: str, prompt: str, repo_url: str, from_role: str) -> dict[str, str]:
-    return {
-        "traceID": trace_id,
-        "prompt": prompt,
-        "repoUrl": repo_url,
-        "from": from_role,
-    }

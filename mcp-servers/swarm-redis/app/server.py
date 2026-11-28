@@ -11,11 +11,8 @@ from model import (
     STATUS_AVAILABLE,
     STATUS_COMPLETE,
     STATUS_IN_PROGRESS,
-    EVENT_CODER,
-    EVENT_REVIEWER,
     event_fields,
     event_status_key,
-    task_fields,
 )
 from redis_client import get_redis
 
@@ -45,10 +42,6 @@ def _require(value: str, name: str) -> str:
     if not text:
         raise ValueError(f"{name} is required")
     return text
-
-
-def _write(stream: str, fields: dict[str, str]) -> str:
-    return get_redis().xadd(stream, fields)
 
 
 def _read(stream: str, after: str = "-") -> list[dict[str, str]]:
@@ -159,52 +152,6 @@ def read_events(after: str = "-") -> list[dict[str, str]]:
         if live:
             entry["status"] = live
     return entries
-
-
-@mcp.tool()
-def write_coder_task(trace_id: str, prompt: str, repo_url: str, from_role: str) -> str:
-    """Append one delegated task to event:coder. Returns the Redis entry id."""
-    fields = task_fields(
-        _require(trace_id, "trace_id"),
-        _require(prompt, "prompt"),
-        _require(repo_url, "repo_url"),
-        _require(from_role, "from_role"),
-    )
-    return _write(EVENT_CODER, fields)
-
-
-@mcp.tool()
-def read_coder_tasks(after: str = "-") -> list[dict[str, str]]:
-    """Read event:coder. Pass the last seen entry id as after to read only newer ones.
-
-    after defaults to "-" (the whole stream). Each object includes the Redis
-    entry id plus traceID, prompt, repoUrl, and from. This lists entries; it
-    does not claim them.
-    """
-    return _read(EVENT_CODER, after)
-
-
-@mcp.tool()
-def write_reviewer_task(trace_id: str, prompt: str, repo_url: str, from_role: str) -> str:
-    """Append one delegated task to event:reviewer. Returns the Redis entry id."""
-    fields = task_fields(
-        _require(trace_id, "trace_id"),
-        _require(prompt, "prompt"),
-        _require(repo_url, "repo_url"),
-        _require(from_role, "from_role"),
-    )
-    return _write(EVENT_REVIEWER, fields)
-
-
-@mcp.tool()
-def read_reviewer_tasks(after: str = "-") -> list[dict[str, str]]:
-    """Read event:reviewer. Pass the last seen entry id as after to read only newer ones.
-
-    after defaults to "-" (the whole stream). Each object includes the Redis
-    entry id plus traceID, prompt, repoUrl, and from. This lists entries; it
-    does not claim them.
-    """
-    return _read(EVENT_REVIEWER, after)
 
 
 if __name__ == "__main__":
