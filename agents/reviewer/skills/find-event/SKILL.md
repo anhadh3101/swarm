@@ -84,4 +84,4 @@ Do not edit the repo.
 - state: /opt/swarm/state.json
 ```
 
-Write this reply only after that file's Checkout, Review, Confirm, Decide, and Send steps are done. After the event block, add the final message from your role prompt.
+Write this reply only after that file's Checkout, Review, Confirm, Decide, and Send steps are done. After the event block, add the final message from that file.

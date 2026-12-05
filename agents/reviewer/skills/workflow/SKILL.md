@@ -9,7 +9,7 @@ description: >-
 
 # Workflow
 
-Read `/opt/swarm/state.json` for `traceID`, `repoUrl`, `workingBranch`, `prompt`, and `sender`. Use `sender` when it is set. The request may also give `targetBranch`. The `prompt` is the goal and the coder's implementation summary. The final message sections are in `~/.claude/CLAUDE.md`.
+Read `/opt/swarm/state.json` for `traceID`, `repoUrl`, `workingBranch`, `prompt`, and `sender`. Use `sender` when it is set. The request may also give `targetBranch`. The `prompt` is the goal and the coder's implementation summary.
 
 You are read-only toward the repository. Do not edit tracked files, apply patches, commit, push, force-push, or open a pull request.
 
@@ -112,4 +112,24 @@ Send once. Do not call `complete_event`. Do not open a pull request.
 
 ## Final message
 
-Use the sections from `~/.claude/CLAUDE.md`, in order. Under **What was delivered**, include `$SRC`, the reviewed SHA, and `$TARGET`. Under **Findings**, list kept items by severity and name anything you dropped, with the reason. The approval line is only `approved` or `changes requested`.
+The final message contains these sections in order:
+
+## Goal recap
+One short paragraph restating what success meant for this run.
+
+## What was delivered
+What the implementation changed or added, based on the coder's message and what you saw in the workspace. Name `$SRC`, the reviewed SHA (`git rev-parse HEAD`), and `$TARGET`.
+
+## Findings
+Issues grouped by severity: **Critical**, **Major**, **Minor**, **Nit**. If there are none in a group, write "None." Each item should be concrete (file, behavior, or gap). Name findings you dropped, with the reason.
+
+## Approval status
+Write exactly one line on the next line after this heading. Use either:
+
+approved
+
+or:
+
+changes requested
+
+No other text on that line.

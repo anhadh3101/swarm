@@ -20,4 +20,6 @@ RUN useradd -m -s /bin/bash agent \
 # Trivy CLI on PATH for USER agent. Vulnerability DB caches under ~/.cache/trivy.
 USER agent
 
+COPY agents/skill-evaluator/PROMPT.md /home/agent/.claude/CLAUDE.md
+
 WORKDIR /home/agent/workspace
