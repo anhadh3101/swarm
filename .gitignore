@@ -12,6 +12,9 @@ __pycache__/
 .venv/
 venv/
 
+# Node
+node_modules/
+
 # Editor / IDE (optional)
 .idea/
 .vscode/

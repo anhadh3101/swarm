@@ -1,27 +1,26 @@
-EVENTS = "events"
+JOBS = "jobs"
 
-STATUS_AVAILABLE = "AVAILABLE"
-STATUS_IN_PROGRESS = "IN_PROGRESS"
-STATUS_COMPLETE = "COMPLETE"
-EVENT_STATUSES = (STATUS_AVAILABLE, STATUS_IN_PROGRESS, STATUS_COMPLETE)
+ROLES = ("container-evaluator", "reviewer", "skill-evaluator")
 
 
-def event_status_key(trace_id: str) -> str:
-    return f"event:{trace_id}"
-
-
-def event_fields(
-    trace_id: str,
+def job_fields(
+    job_id: str,
     start_time: str,
-    prompt: str,
+    task: str,
     repo_url: str,
-    working_branch: str,
+    source_branch: str,
+    role: str,
+    target_branch: str = "",
 ) -> dict[str, str]:
-    return {
-        "traceID": trace_id,
+    fields = {
+        "jobId": job_id,
         "startTime": start_time,
-        "prompt": prompt,
+        "task": task,
         "repoUrl": repo_url,
-        "workingBranch": working_branch,
+        "sourceBranch": source_branch,
+        "role": role,
     }
+    if target_branch:
+        fields["targetBranch"] = target_branch
+    return fields
 

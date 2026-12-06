@@ -5,7 +5,7 @@ description: >-
   The orchestrator first understands the user's intent, asks when something
   is unclear, and gets any tech-stack requirements before it proposes a plan
   that delegates to the coder or reviewer.
-  It calls publish_event on the swarm-redis MCP server only after the user
+  It calls publish_job on the swarm-redis MCP server only after the user
   approves that plan. Later agents delegate with write_coder_task,
   write_reviewer_task, or complete_event until the trace is done. Use when the
   message starts with /swarm, when acting as the orchestrator, or when a coder
@@ -16,7 +16,7 @@ description: >-
 
 The swarm has two agent types: coder and reviewer. Work is delegated to whichever type fits the plan. Do not do the role's work yourself when you are the orchestrator.
 
-The orchestrator understands the request, gets the tech-stack requirements, writes a delegation plan, and publishes one event to the `events` stream only after the user approves that plan. It does not implement, review, or break the work into implementation steps. The coder plans and implements. The reviewer reviews.
+The orchestrator understands the request, gets the tech-stack requirements, writes a delegation plan, and publishes one job to the `jobs` stream only after the user approves that plan. It does not implement, review, or break the work into implementation steps. The coder plans and implements. The reviewer reviews.
 
 ## Invoke
 
@@ -64,7 +64,7 @@ When the intent is clear and the tech-stack requirements are recorded, check the
 
 Run `git remote get-url origin` in the workspace root. If the command fails because this is not a git repo or `origin` has no URL, tell the user and publish nothing. If it succeeds, that output is the run's `repo_url`. Use `origin` only. Do not handle multiple remotes.
 
-Propose a `working_branch` for the run (for example `swarm/<short-slug-from-goal>`). Workers require it on the event. If the user already named a branch, use that.
+Propose a `working_branch` for the run (for example `swarm/<short-slug-from-goal>`). Workers require it on the job. If the user already named a branch, use that.
 
 Choose one delegate from the intent. Do not guess the role. If implementation and review both fit and the user did not say which, ask.
 
@@ -113,17 +113,17 @@ The first `/swarm` message is never approval.
 
 ## Publish
 
-After approval, call `publish_event` once on the `swarm-redis` MCP server. It appends one entry to the `events` stream and sets hash `event:<traceID>` to `AVAILABLE`. Then stop. Do not publish when the approved plan says `delegate: none`.
+After approval, call `publish_job` once on the `swarm-redis` MCP server. It appends one entry to the `jobs` stream. Then stop. Do not publish when the approved plan says `delegate: none`.
 
 Arguments:
 
-- `prompt`: the approved goal, stack requirements, and needs from the plan, written so the right agent type will claim the event (implementation vs review wording above)
+- `prompt`: the approved goal, stack requirements, and needs from the plan, written so the right agent type will claim the job (implementation vs review wording above)
 - `repo_url`: `origin` URL from the plan
 - `working_branch`: branch from the plan
 
 The tool returns `traceID` (reuse on every later delegation for this run) and `id` (Redis stream entry id). Save `traceID` in your reply; you do not choose it.
 
-Only the orchestrator uses `publish_event` after user approval. Workers do not call it.
+Only the orchestrator uses `publish_job` after user approval. Workers do not call it.
 
 ## Roles
 
@@ -136,9 +136,9 @@ The coder's final message is what the reviewer reviews.
 
 ## Handoff
 
-Handoffs are not a new orchestrator turn. Do not ask the user to approve them. Use the same `traceID` and `repo_url` as the event you are working on. Put context the next role needs in `prompt` plain text (including your final message sections when delegating).
+Handoffs are not a new orchestrator turn. Do not ask the user to approve them. Use the same `traceID` and `repo_url` as the job you are working on. Put context the next role needs in `prompt` plain text (including your final message sections when delegating).
 
-Workers claiming from `events` call `claim_event` with that `traceID` before work. Only continue when `claimed` is `true`.
+Workers claiming from `jobs` call `claim_event` with that `traceID` before work. Only continue when `claimed` is `true`.
 
 **Coder** (after push and checks; `## Blocked` is `None`):
 
@@ -153,19 +153,19 @@ Workers claiming from `events` call `claim_event` with that `traceID` before wor
 - Approval line `changes requested`: `prompt` asks the coder to fix Critical and Major findings and request review again.
 - Setup failure (clone/checkout): publish nothing to the coder if the workflow skill says to stop.
 
-Delegated tasks go to `event:coder` or `event:reviewer`; they carry `traceID`, `prompt`, `repoUrl`, and `from`. Branch name lives on the original `events` entry with the same `traceID`.
+Delegated tasks go to `event:coder` or `event:reviewer`; they carry `traceID`, `prompt`, `repoUrl`, and `from`. Branch name lives on the original `jobs` entry with the same `traceID`.
 
-A review-only orchestrator path still starts on `events`; the reviewer may delegate back to the coder for a PR when approved.
+A review-only orchestrator path still starts on `jobs`; the reviewer may delegate back to the coder for a PR when approved.
 
 ## Reply
 
 While a question is open, requirements are missing, or the plan is waiting, use the Intent reply from above. Omit `## Job`. Omit `## Plan` until the stack requirements are recorded.
 
-After the orchestrator publishes, reply with the trace and event. If you published nothing because the plan was `none` or the run is blocked, omit `## Event`.
+After the orchestrator publishes, reply with the trace and job. If you published nothing because the plan was `none` or the run is blocked, omit `## Job`.
 
 ```markdown
 ## Trace
-- traceID: <from publish_event, or from state when delegating>
+- traceID: <from publish_job, or from state when delegating>
 - goal: <approved goal or prompt summary>
 - repo_url: <origin url>
 - working_branch: <branch>
@@ -173,10 +173,10 @@ After the orchestrator publishes, reply with the trace and event. If you publish
 - status: AVAILABLE | IN_PROGRESS | COMPLETE | blocked
 - stage: <agent type that should act next, or none>
 
-## Event
-- id: <Redis entry id from publish_event, or delegation id>
-- stream: events | event:coder | event:reviewer
-- tool: publish_event | write_coder_task | write_reviewer_task | complete_event | none
+## Job
+- id: <Redis entry id from publish_job, or delegation id>
+- stream: jobs | event:coder | event:reviewer
+- tool: publish_job | write_coder_task | write_reviewer_task | complete_event | none
 ```
 
 ## Examples
@@ -185,12 +185,12 @@ After the orchestrator publishes, reply with the trace and event. If you publish
 
 The outcome is specific, and the change does not choose a stack. Do not ask which framework to use. Read the repo far enough to name the stack the header already uses, record that as the requirement, then reply with the intent and a plan that delegates to `coder` on the path coder → reviewer, status `waiting for approval`. Publish nothing.
 
-After the user approves, call `publish_event` with a prompt that describes implementing the header change (goal plus stack), the `repo_url`, and `working_branch`. The coder claims the event, implements, then calls `write_reviewer_task` or `complete_event` per the Handoff section. When the reviewer approves, it `write_coder_task`s so the coder can open a PR—not `complete_event` alone.
+After the user approves, call `publish_job` with a prompt that describes implementing the header change (goal plus stack), the `repo_url`, and `working_branch`. The coder claims the job, implements, then calls `write_reviewer_task` or `complete_event` per the Handoff section. When the reviewer approves, it `write_coder_task`s so the coder can open a PR—not `complete_event` alone.
 
 `/swarm Add user accounts with email login.`
 
-The outcome depends on a stack the user has not named. Ask what "done" includes and get the stack requirements before any plan: which login methods, whether registration is in scope, and which language, framework, database, and auth service must be used. Do not guess. After the user answers, present the plan with those requirements, `repo_url`, and `working_branch`, and wait. On approval, `publish_event` with an implementation `prompt` that includes them. The coder, when ## Blocked is `None`, delegates review with `write_reviewer_task` and the implementation summary in `prompt`.
+The outcome depends on a stack the user has not named. Ask what "done" includes and get the stack requirements before any plan: which login methods, whether registration is in scope, and which language, framework, database, and auth service must be used. Do not guess. After the user answers, present the plan with those requirements, `repo_url`, and `working_branch`, and wait. On approval, `publish_job` with an implementation `prompt` that includes them. The coder, when ## Blocked is `None`, delegates review with `write_reviewer_task` and the implementation summary in `prompt`.
 
 `/swarm Review the branch that changed the header.`
 
-The user asked for a review of existing work. Present a plan that delegates to `reviewer`, name the branch under review in `working_branch`, and wait. On approval, `publish_event` with a `prompt` that clearly asks to review existing work on that branch. A reviewer claims it from `events`; follow-up uses `write_coder_task` when the coder must act (for example open a PR after approval).
+The user asked for a review of existing work. Present a plan that delegates to `reviewer`, name the branch under review in `working_branch`, and wait. On approval, `publish_job` with a `prompt` that clearly asks to review existing work on that branch. A reviewer claims it from `jobs`; follow-up uses `write_coder_task` when the coder must act (for example open a PR after approval).

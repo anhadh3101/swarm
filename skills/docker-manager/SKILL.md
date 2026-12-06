@@ -12,7 +12,7 @@ description: >-
 
 Manage swarm **worker** containers through the **swarm-docker** MCP server (`mcp-servers/swarm-docker/app/server.py`). Do not use shell `docker run` for workers when this MCP server is available.
 
-This skill is for **infrastructure** (start/stop containers). It does not publish swarm jobs; use the `swarm` skill for `/swarm` and `publish_event`.
+This skill is for **infrastructure** (start/stop containers). It does not publish swarm jobs; use the `swarm` skill for `/swarm` and `publish_job`.
 
 ## Before you act
 
