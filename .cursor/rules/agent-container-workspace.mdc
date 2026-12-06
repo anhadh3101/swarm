@@ -1,0 +1,13 @@
+---
+description: Swarm agent containers use in-container workspace and git clone, not host bind mounts
+globs: agents/**/*
+alwaysApply: false
+---
+
+# Agent container workspace
+
+Do **not** start swarm agent containers with a bind mount for the workspace (for example `-v "$PWD":/home/agent/workspace` or `-v "$PWD":/workspace`).
+
+`/home/agent/workspace` in the image is the agent's writable working directory. The agent clones repositories there using credentials from the runtime environment (for example a fine-grained `GH_TOKEN` in `--env-file .env`). Do not substitute the host checkout for that directory.
+
+When documenting or suggesting `docker run` for `agents/*` workers, omit workspace volume mounts. Role prompts and skills may still be baked into the image or mounted under `~/.claude` when the image is stale; that is separate from the workspace.

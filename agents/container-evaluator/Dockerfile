@@ -20,6 +20,10 @@ RUN useradd -m -s /bin/bash agent \
 # Trivy CLI on PATH for USER agent. Vulnerability DB caches under ~/.cache/trivy.
 USER agent
 
-COPY agents/skill-evaluator/PROMPT.md /home/agent/.claude/CLAUDE.md
+COPY --chown=agent:agent agents/container-evaluator/skills/trivy /home/agent/.claude/skills/trivy
+COPY agents/container-evaluator/PROMPT.md /home/agent/.claude/CLAUDE.md
+
+RUN claude mcp add --scope user --transport http linear-server https://mcp.linear.app/mcp \
+    --header 'Authorization: Bearer ${LINEAR_API_KEY}'
 
 WORKDIR /home/agent/workspace

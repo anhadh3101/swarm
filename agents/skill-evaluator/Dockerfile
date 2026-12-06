@@ -31,4 +31,8 @@ USER agent
 RUN cd /home/agent && npx -y skills add NVIDIA/SkillEvaluator -a claude-code -g -y
 COPY --chown=agent:agent agents/skill-evaluator/PROMPT.md /home/agent/.claude/CLAUDE.md
 
+RUN CLAUDE_CONFIG_DIR=/home/agent/.claude \
+    claude mcp add --scope user --transport http linear-server https://mcp.linear.app/mcp \
+    --header 'Authorization: Bearer ${LINEAR_API_KEY}'
+
 WORKDIR /home/agent/workspace
