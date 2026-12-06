@@ -35,4 +35,11 @@ RUN CLAUDE_CONFIG_DIR=/home/agent/.claude \
     claude mcp add --scope user --transport http linear-server https://mcp.linear.app/mcp \
     --header 'Authorization: Bearer ${LINEAR_API_KEY}'
 
+COPY --chown=agent:agent queue/package.json queue/package-lock.json queue/server.js /home/agent/queue/
+RUN npm ci --omit=dev --prefix /home/agent/queue
+
+ENV ROLE=skill-evaluator
+EXPOSE 9999
+
 WORKDIR /home/agent/workspace
+CMD ["node", "/home/agent/queue/server.js"]
