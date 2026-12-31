@@ -6,7 +6,7 @@ USER root
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        git curl ca-certificates ripgrep less gh \
+        git curl ca-certificates ripgrep less gh jq \
     && rm -rf /var/lib/apt/lists/* \
     && npm install -g @anthropic-ai/claude-code@${CLAUDE_VERSION}
 
@@ -28,11 +28,13 @@ RUN uv pip install --python /opt/venv/bin/python "skillevaluator[all]"
 
 USER agent
 
-RUN cd /home/agent && npx -y skills add NVIDIA/SkillEvaluator -a claude-code -g -y
-COPY --chown=agent:agent agents/skill-evaluator/PROMPT.md /home/agent/.claude/CLAUDE.md
+ENV CLAUDE_CONFIG_DIR=/home/agent/.claude
 
-RUN CLAUDE_CONFIG_DIR=/home/agent/.claude \
-    claude mcp add --scope user --transport http linear-server https://mcp.linear.app/mcp \
+RUN cd /home/agent && npx -y skills add NVIDIA/SkillEvaluator -a claude-code -g -y
+COPY --chown=agent:agent skills/message-agent /home/agent/.claude/skills/message-agent
+COPY agents/skill-evaluator/PROMPT.md /etc/claude-code/CLAUDE.md
+
+RUN claude mcp add --scope user --transport http linear-server https://mcp.linear.app/mcp \
     --header 'Authorization: Bearer ${LINEAR_API_KEY}'
 
 COPY --chown=agent:agent queue/package.json queue/package-lock.json queue/server.js /home/agent/queue/

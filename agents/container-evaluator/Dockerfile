@@ -7,7 +7,7 @@ USER root
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        git curl ca-certificates ripgrep less gh \
+        git curl ca-certificates ripgrep less gh jq \
     && rm -rf /var/lib/apt/lists/* \
     && npm install -g @anthropic-ai/claude-code@${CLAUDE_VERSION} \
     && curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
@@ -20,8 +20,11 @@ RUN useradd -m -s /bin/bash agent \
 # Trivy CLI on PATH for USER agent. Vulnerability DB caches under ~/.cache/trivy.
 USER agent
 
+ENV CLAUDE_CONFIG_DIR=/home/agent/.claude
+
 COPY --chown=agent:agent agents/container-evaluator/skills/trivy /home/agent/.claude/skills/trivy
-COPY agents/container-evaluator/PROMPT.md /home/agent/.claude/CLAUDE.md
+COPY --chown=agent:agent skills/message-agent /home/agent/.claude/skills/message-agent
+COPY agents/container-evaluator/PROMPT.md /etc/claude-code/CLAUDE.md
 
 RUN claude mcp add --scope user --transport http linear-server https://mcp.linear.app/mcp \
     --header 'Authorization: Bearer ${LINEAR_API_KEY}'

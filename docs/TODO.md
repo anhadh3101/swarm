@@ -112,3 +112,16 @@ Store these on delegated tasks and other swarm writes (for example `from` on `ev
 ### Related
 
 - Large orchestrator plans should not live in `events.prompt`; use a separate plan store + reference field (see design discussion in repo). Reduces log and `read_events` noise independently of identity work.
+
+## Orchestrator HTTP swarm
+
+### Goal
+
+The orchestrator explores the current codebase, sends HTTP tasks only to agents that have something to evaluate, and handles their replies. Redis job publish is no longer the orchestrator path.
+
+### Checklist
+
+- [x] [ANH-29 — swarm skill: explore codebase, then send HTTP tasks](https://linear.app/anhadhs-personal-workspace/issue/ANH-29/swarm-skill-explore-codebase-then-send-http-tasks)
+- [x] [ANH-30 — queue: accept orchestrator role and host replies](https://linear.app/anhadhs-personal-workspace/issue/ANH-30/queue-accept-orchestrator-role-and-host-replies)
+- [x] [ANH-31 — message-agent: reply to orchestrator](https://linear.app/anhadhs-personal-workspace/issue/ANH-31/message-agent-reply-to-orchestrator)
+- [x] [ANH-32 — Publish agent port 9999 for host orchestrator](https://linear.app/anhadhs-personal-workspace/issue/ANH-32/publish-agent-port-9999-for-host-orchestrator)

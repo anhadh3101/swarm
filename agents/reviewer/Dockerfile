@@ -6,7 +6,7 @@ USER root
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        git curl ca-certificates ripgrep less gh \
+        git curl ca-certificates ripgrep less gh jq \
     && rm -rf /var/lib/apt/lists/* \
     && npm install -g @anthropic-ai/claude-code@${CLAUDE_VERSION}
 
@@ -16,10 +16,12 @@ RUN useradd -m -s /bin/bash agent \
 
 USER agent
 
-COPY --chown=agent:agent agents/reviewer/PROMPT.md /home/agent/.claude/CLAUDE.md
+ENV CLAUDE_CONFIG_DIR=/home/agent/.claude
 
-RUN CLAUDE_CONFIG_DIR=/home/agent/.claude \
-    claude mcp add --scope user --transport http linear-server https://mcp.linear.app/mcp \
+COPY --chown=agent:agent skills/message-agent /home/agent/.claude/skills/message-agent
+COPY agents/reviewer/PROMPT.md /etc/claude-code/CLAUDE.md
+
+RUN claude mcp add --scope user --transport http linear-server https://mcp.linear.app/mcp \
     --header 'Authorization: Bearer ${LINEAR_API_KEY}'
 
 COPY --chown=agent:agent queue/package.json queue/package-lock.json queue/server.js /home/agent/queue/

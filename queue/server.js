@@ -8,28 +8,52 @@
 const http = require("http");
 const dns = require("dns").promises;
 const { spawn } = require("child_process");
-const { createClient } = require("redis");
 
-const ROLES = ["container-evaluator", "reviewer", "skill-evaluator"];
+const ROLES = ["orchestrator", "container-evaluator", "reviewer", "skill-evaluator"];
 const ROLE = (process.env.ROLE || "").trim();
-const REDIS_URL = process.env.REDIS_URL || "redis://redis:6379/0";
-const JOBS = "jobs";
 const PORT = Number(process.env.QUEUE_PORT || 9999);
-const TIMEOUT = 60_000;
 const CLAUDE_CWD = process.env.CLAUDE_CWD || "/home/agent/workspace";
 const ALLOW_ANON = process.env.SWARM_ALLOW_ANON === "1";
 const REQUIRED = ["repoUrl", "workingBranch", "prompt"];
 
 // FIFO lives in this process only. A popped job is gone even if Claude stops early.
 const queue = [];
-const seenJobIds = new Set();
-let lastStreamId = "0-0";
 let running = false;
 
-const redis = createClient({ url: REDIS_URL });
-redis.on("error", (err) => {
-  process.stderr.write(`[queue] redis ${err?.message ?? err}\n`);
-});
+function validate(body) {
+  const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  const name = /^\w[\w-]{0,63}$/;
+  const filled = (value) => typeof value === "string" && value.trim() !== "";
+
+  const from = body?.from;
+  if (typeof from?.sessionId !== "string" || typeof from?.sessionName !== "string") {
+    throw new Error("from must be {sessionId: string, sessionName: string}");
+  }
+  if (!uuid.test(from.sessionId)) throw new Error("from.sessionId must be a UUID");
+  if (from.sessionName && !name.test(from.sessionName)) {
+    throw new Error("from.sessionName must be 1-64 letters, digits, _ or -, not starting with -, or empty");
+  }
+  if (from.agent != null && from.agent !== "") {
+    if (typeof from.agent !== "string" || !ROLES.includes(from.agent)) {
+      throw new Error(`from.agent must be one of: ${ROLES.join(", ")}`);
+    }
+  }
+
+  // `to` and both of its fields are optional, but a value that is given must be valid.
+  const to = body.to || {};
+  if (typeof to !== "object" || Array.isArray(to)) throw new Error("to must be an object or empty");
+  if (to.sessionId && !uuid.test(to.sessionId)) {
+    throw new Error("to.sessionId must be a UUID or empty");
+  }
+  if (to.sessionName && !name.test(to.sessionName)) {
+    throw new Error("to.sessionName must be 1-64 letters, digits, _ or -, not starting with -, or empty");
+  }
+  // An empty `to` starts a new session, which has no repo context yet.
+  // The required fields must be sent either way, for new and existing sessions.
+  for (const key of REQUIRED) {
+    if (!filled(body[key])) throw new Error(`${key} must be a non-empty string`);
+  }
+}
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -61,9 +85,8 @@ async function senderName(remoteAddress) {
 
 function enqueue(job) {
   queue.push(job);
-  process.stderr.write(
-    `[queue] enqueued source=${job.source} id=${job.jobId ?? ""} depth=${queue.length}\n`
-  );
+  process.stderr.write(`[queue] enqueued depth=${queue.length}\n`);
+  void work();
 }
 
 function claudePrompt(job) {
@@ -77,10 +100,15 @@ function claudePrompt(job) {
   return lines.join("\n");
 }
 
-function runClaude(job) {
-  const prompt = claudePrompt(job);
+function runClaude(body) {
+  const prompt = claudePrompt(body);
+  const args = ["-p", "--dangerously-skip-permissions"];
+
+  const session = body.to?.sessionId || body.to?.sessionName;
+  if (session) args.push("--resume", session);
+
   return new Promise((resolve) => {
-    const child = spawn("claude", ["-p", "--dangerously-skip-permissions"], {
+    const child = spawn("claude", args, {
       cwd: CLAUDE_CWD,
       stdio: ["pipe", "inherit", "inherit"],
     });
@@ -89,9 +117,7 @@ function runClaude(job) {
       resolve();
     });
     child.on("close", (code) => {
-      process.stderr.write(
-        `[queue] claude exit=${code} id=${job.jobId ?? ""}\n`
-      );
+      process.stderr.write(`[queue] claude exit=${code} session=${session || "new"}\n`);
       resolve();
     });
     child.stdin.end(prompt);
@@ -99,59 +125,19 @@ function runClaude(job) {
 }
 
 async function work() {
+  if (running) return;
+  running = true;
   try {
-    if (!running && queue.length > 0) {
-      running = true;
+    while (queue.length > 0) {
       const job = queue.shift();
       try {
         await runClaude(job);
-      } finally {
-        running = false;
+      } catch (err) {
+        process.stderr.write(`[queue] claude ${err?.message ?? err}\n`);
       }
     }
   } finally {
-    setTimeout(work, TIMEOUT);
-  }
-}
-
-async function poll() {
-  try {
-    if (!redis.isOpen) await redis.connect();
-    for (;;) {
-      const rows = await redis.xRead([{ key: JOBS, id: lastStreamId }], { COUNT: 100 });
-      if (!rows) break;
-      let count = 0;
-      for (const stream of rows) {
-        for (const entry of stream.messages) {
-          count += 1;
-          lastStreamId = entry.id;
-          const fields = entry.message;
-          if (fields.role !== ROLE || !fields.jobId || seenJobIds.has(fields.jobId)) {
-            continue;
-          }
-          seenJobIds.add(fields.jobId);
-          enqueue({
-            source: "redis",
-            jobId: fields.jobId,
-            task: fields.task,
-            prompt: fields.task,
-            repoUrl: fields.repoUrl,
-            sourceBranch: fields.sourceBranch,
-            workingBranch: fields.sourceBranch,
-            targetBranch: fields.targetBranch || "",
-            role: fields.role,
-            startTime: fields.startTime,
-            streamId: entry.id,
-            from: "redis",
-          });
-        }
-      }
-      if (count < 100) break;
-    }
-  } catch (err) {
-    process.stderr.write(`[queue] poll ${err?.message ?? err}\n`);
-  } finally {
-    setTimeout(poll, TIMEOUT);
+    running = false;
   }
 }
 
@@ -159,34 +145,29 @@ async function handleMessage(req, res) {
   let body;
   try {
     body = JSON.parse(await readBody(req));
-  } catch {
+    validate(body)
+  } catch (err) {
     res.writeHead(400, { "content-type": "application/json" });
-    res.end(JSON.stringify({ error: "invalid json" }));
+    res.end(JSON.stringify({ error: err.message }));
     return;
   }
-  for (const key of REQUIRED) {
-    if (body[key] == null || String(body[key]).trim() === "") {
-      res.writeHead(400, { "content-type": "application/json" });
-      res.end(JSON.stringify({ error: `missing ${key}` }));
-      return;
-    }
-  }
   let from = await senderName(req.socket.remoteAddress);
+  if (!from && typeof body.from.agent === "string" && body.from.agent.trim() !== "") {
+    from = body.from.agent.trim();
+  }
   if (!from && !ALLOW_ANON) {
     res.writeHead(403, { "content-type": "application/json" });
     res.end(JSON.stringify({ error: "unknown sender" }));
     return;
   }
+
   enqueue({
-    source: "message",
-    repoUrl: body.repoUrl,
-    workingBranch: body.workingBranch,
-    sourceBranch: body.workingBranch,
-    prompt: body.prompt,
-    from: from || null,
+    ...body,
+    from: `agent=${from || "unknown"} sessionId=${body.from.sessionId}`,
   });
+
   res.writeHead(202, { "content-type": "application/json" });
-  res.end(JSON.stringify({ queued: queue.length }));
+  res.end(JSON.stringify({ accepted: true }));
 }
 
 if (!ROLES.includes(ROLE)) {
@@ -215,6 +196,4 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, "0.0.0.0", () => {
   process.stderr.write(`[queue] listen on 0.0.0.0:${PORT} role=${ROLE}\n`);
-  void poll();
-  void work();
 });

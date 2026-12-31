@@ -6,43 +6,40 @@
 # built from repo root, e.g. docker build -f templates/coder/Dockerfile -t swarm-coder .
 # Each image ships role instructions in ~/.claude/CLAUDE.md (loaded automatically).
 # Injects SWARM_CONTAINER_ID per run (e.g. coder-a1b2c3d4); do not set it in .env.
+#
+# Current behaviour (supersedes the lines above where they differ):
+# Usage: ./scripts/deploy-container.sh {reviewer|container-evaluator|skill-evaluator}
+# Starts image swarm-<role> detached, in a container named exactly <role>, running
+# the image's default command (the queue server on port 9999).
+# Build first: docker build -f agents/<role>/Dockerfile -t swarm-<role> .
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-CLAUDE_VOL="${CLAUDE_CONFIG_VOLUME:-claude-swarm}"
-REPO_ROOT="$(pwd)"
+role="${1:-}"
 
-docker_run_claude() {
-  local image="$1"
-  local role="$2"
-  local skill="$3"
-  local suffix
-  suffix="$(uuidgen | tr '[:upper:]' '[:lower:]' | tr -d '-' | cut -c1-8)"
-  local container_id="${role}-${suffix}"
-
-  docker run --rm -d \
-    --name "${container_id}" \
-    --network swarm \
-    --env-file .env \
-    -v "${REPO_ROOT}/queue/server.js:/opt/swarm/queue.js:ro" \
-    -e CLAUDE_CONFIG_DIR=/home/agent/.claude \
-    -e "SWARM_CONTAINER_ID=${container_id}" \
-    -e "SWARM_LOOP_SKILL=${skill}" \
-    "${image}" \
-    /opt/swarm/entrypoint.sh
-  echo "Started ${container_id}"
-}
-
-case "${1:-}" in
-  coder)
-    docker_run_claude swarm-coder coder find-event
-    ;;
-  reviewer)
-    docker_run_claude swarm-reviewer reviewer find-event
-    ;;
+case "${role}" in
+  reviewer | container-evaluator | skill-evaluator) ;;
   *)
-    echo "Usage: $0 {coder|reviewer}" >&2
+    echo "Usage: $0 {reviewer|container-evaluator|skill-evaluator}" >&2
     exit 1
     ;;
 esac
+
+if docker container inspect "${role}" &>/dev/null; then
+  echo "A container named '${role}' already exists (running or stopped). Nothing was started." >&2
+  echo "Remove it first with: ./scripts/remove-container.sh ${role}" >&2
+  exit 1
+fi
+
+# 127.0.0.1::9999 publishes the queue on a random host port, on loopback only.
+# host-gateway lets the agent reach the host's queue at http://orchestrator:9999.
+docker run -d \
+  --name "${role}" \
+  --network swarm \
+  --env-file .env \
+  -p 127.0.0.1::9999 \
+  --add-host orchestrator:host-gateway \
+  "swarm-${role}"
+
+echo "Started ${role} on $(docker port "${role}" 9999)"
